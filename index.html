@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datta & Ajay Store</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+<style>
+body{font-family:Arial;margin:0;background:#f4f4f4;}
+header{background:#ff6f61;color:white;padding:10px;text-align:center;}
+.product{background:white;margin:10px;padding:10px;border-radius:10px;text-align:center;}
+.product img{width:100%;height:150px;object-fit:cover;}
+button{padding:10px;margin-top:5px;cursor:pointer;}
+.sidebar{position:fixed;right:-100%;top:0;width:300px;height:100%;background:white;transition:0.3s;padding:10px;}
+.sidebar.open{right:0;}
+.pay-card{background:#eee;padding:8px;margin:5px;border-radius:8px;cursor:pointer;}
+.pay-card.active{border:2px solid red;}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🛒 Datta & Ajay Store</h2>
+<button onclick="openCart()">Cart (<span id="cartCount">0</span>)</button>
+</header>
+
+<div id="products"></div>
+
+<!-- CART -->
+<div id="cartSidebar" class="sidebar">
+<h3>My Cart</h3>
+<div id="cartItemsList"></div>
+
+<h3 id="totalBill">Total: ₹0</h3>
+
+<label class="pay-card active" id="cardCod">
+<input type="radio" name="payOption" value="COD" checked onclick="selectPay('cardCod')"> COD
+</label>
+
+<label class="pay-card" id="cardUpi">
+<input type="radio" name="payOption" value="UPI" onclick="selectPay('cardUpi')"> UPI
+</label>
+
+<!-- ✅ UPI INPUT + QR -->
+<div id="upiBox" style="display:none;">
+<input type="text" id="upiInput" placeholder="Enter UPI ID (example@upi)">
+<p id="upiError" style="color:red;display:none;">Invalid UPI ID ❌</p>
+
+<div style="text-align:center;">
+<p>Scan & Pay (Datta Joldapke)</p>
+<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=dattajoldapke@upi&pn=Datta%20Joldapke&cu=INR">
+</div>
+</div>
+
+<button onclick="placeOrder()">PLACE ORDER</button>
+</div>
+
+<!-- BILL -->
+<div id="receiptModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;">
+<div style="background:white;padding:20px;border-radius:10px;">
+<h3>Payment Successful ✅</h3>
+<div id="invContent"></div>
+<button onclick="location.reload()">Go Home</button>
+</div>
+</div>
+
+<script>
+emailjs.init("YOUR_KEY");
+
+const products=[
+{id:1,name:"T-Shirt",price:500,image:"https://www.freeiconspng.com/uploads/blank-t-shirt-png-16.jpg"},
+{id:2,name:"Shoes",price:1500,image:"https://www.pngall.com/wp-content/uploads/5/Men-Shoes-PNG-Image-File.png"},
+{id:3,name:"Watch",price:2000,image:"https://i.postimg.cc/66k6BKX7/1805QM04-1.jpg"}
+];
+
+let cart=[];
+
+// SHOW PRODUCTS
+function showStore(){
+document.getElementById("products").innerHTML=products.map(p=>`
+<div class="product">
+<img src="${p.image}">
+<h4>${p.name}</h4>
+<p>₹${p.price}</p>
+<button onclick="addToCart(${p.id})">Add to Cart</button>
+</div>
+`).join('');
+}
+
+// ADD TO CART
+function addToCart(id){
+cart.push(products.find(p=>p.id===id));
+updateUI();
+}
+
+// UPDATE UI
+function updateUI(){
+document.getElementById("cartCount").innerText=cart.length;
+
+let total=0;
+document.getElementById("cartItemsList").innerHTML=cart.map(i=>{
+total+=i.price;
+return `<div>${i.name} ₹${i.price}</div>`;
+}).join('');
+
+document.getElementById("totalBill").innerText="Total: ₹"+total;
+}
+
+// OPEN CART
+function openCart(){
+document.getElementById("cartSidebar").classList.add("open");
+}
+
+// SELECT PAYMENT
+function selectPay(id){
+document.querySelectorAll('.pay-card').forEach(c=>c.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+
+const method=document.querySelector(`#${id} input`).value;
+
+if(method==="UPI"){
+document.getElementById("upiBox").style.display="block";
+}else{
+document.getElementById("upiBox").style.display="none";
+}
+}
+
+// PLACE ORDER
+function placeOrder(){
+if(cart.length===0) return alert("Cart empty!");
+
+const method=document.querySelector('input[name="payOption"]:checked').value;
+
+// UPI VALIDATION
+if(method==="UPI"){
+let upi=document.getElementById("upiInput").value.trim();
+
+if(!upi.includes("@")){
+document.getElementById("upiError").style.display="block";
+return;
+}else{
+document.getElementById("upiError").style.display="none";
+}
+}
+
+// PROCESS
+setTimeout(()=>{
+let total=cart.reduce((s,i)=>s+i.price,0);
+
+document.getElementById("invContent").innerHTML=`
+<b>Name:</b> Datta Joldapke<br>
+<b>Payment:</b> ${method}<br>
+<b>Total:</b> ₹${total}<br>
+<b>Status:</b> Paid
+`;
+
+document.getElementById("receiptModal").style.display="flex";
+
+cart=[];
+
+},1500);
+}
+
+// INIT
+showStore();
+</script>
+
+</body>
+</html>
